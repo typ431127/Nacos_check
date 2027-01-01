@@ -80,7 +80,8 @@ type ServerInstance struct {
 	IDC           string `json:"idc"`
 	Ip            string `json:"ip"`
 	Port          string `json:"port"`
-	GroupName     string `json:"groupName"`
+	GroupName     string            `json:"groupName"`
+	Metadata      map[string]string `json:"metadata,omitempty"`
 }
 type V2Upgrade struct {
 	Upgraded             bool
