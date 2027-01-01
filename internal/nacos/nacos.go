@@ -49,6 +49,11 @@ func (d *Nacos) GetJSONData(resultType string, web bool) (result interface{}, er
 			for _, na := range nacosServer.HealthInstance {
 				var ta NacosTarget
 				ta.Labels = make(map[string]string)
+				for key, value := range na.Metadata {
+					if labelKey := sanitizeMetadataLabelKey(key); labelKey != "" {
+						ta.Labels[labelKey] = value
+					}
+				}
 				for key, value := range ADDLABEL {
 					ta.Labels[key] = value
 				}
@@ -418,6 +423,7 @@ func (d *Nacos) GetNacosInstance() {
 							Ip:            host.Ip,
 							Port:          strconv.Itoa(host.Port),
 							GroupName:     in.GroupName,
+							Metadata:      cloneMetadata(host.Metadata),
 						}
 						if host.Healthy {
 							cluster.HealthInstance = append(cluster.HealthInstance, instance)
@@ -439,4 +445,35 @@ func GetHostName(ip string) string {
 		}
 	}
 	return ip
+}
+
+func cloneMetadata(src map[string]string) map[string]string {
+	if len(src) == 0 {
+		return nil
+	}
+	dst := make(map[string]string, len(src))
+	for k, v := range src {
+		dst[k] = v
+	}
+	return dst
+}
+
+func sanitizeMetadataLabelKey(key string) string {
+	if key == "" {
+		return ""
+	}
+	var b strings.Builder
+	b.Grow(len(key) + 1)
+	for i := 0; i < len(key); i++ {
+		c := key[i]
+		if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' {
+			if i == 0 && c >= '0' && c <= '9' {
+				b.WriteByte('_')
+			}
+			b.WriteByte(c)
+		} else {
+			b.WriteByte('_')
+		}
+	}
+	return b.String()
 }
